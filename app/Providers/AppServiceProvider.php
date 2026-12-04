@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
+use Laravel\Sanctum\Sanctum;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -19,6 +20,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // A deactivated user's existing app tokens stop working too, not just new logins.
+        Sanctum::authenticateAccessTokensUsing(fn($token, bool $isValid) => $isValid && $token->tokenable->is_active);
     }
 }
