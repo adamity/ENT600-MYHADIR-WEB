@@ -1,0 +1,60 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Str;
+
+class Student extends Model
+{
+    protected $fillable = ['student_no', 'name', 'qr_token'];
+
+    protected static function booted(): void
+    {
+        static::creating(function (Student $student) {
+            $student->qr_token ??= static::newQrToken();
+        });
+    }
+
+    public static function newQrToken(): string
+    {
+        do {
+            $token = Str::upper(Str::random(8));
+        } while (static::where('qr_token', $token)->exists());
+
+        return $token;
+    }
+
+    public function enrolments(): HasMany
+    {
+        return $this->hasMany(Enrolment::class);
+    }
+
+    public function currentEnrolment(): HasOne
+    {
+        return $this->hasOne(Enrolment::class)->where('academic_year', Setting::currentYear());
+    }
+
+    public function guardians(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'guardian_student')->withPivot('relationship');
+    }
+
+    public function attendances(): HasMany
+    {
+        return $this->hasMany(Attendance::class);
+    }
+
+    public function pbdRecords(): HasMany
+    {
+        return $this->hasMany(PbdRecord::class);
+    }
+
+    public function activities(): BelongsToMany
+    {
+        return $this->belongsToMany(Activity::class)->withPivot('achievement');
+    }
+}
