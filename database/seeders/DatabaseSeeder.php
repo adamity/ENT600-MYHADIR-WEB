@@ -2,24 +2,34 @@
 
 namespace Database\Seeders;
 
+use App\Enums\Role;
+use App\Models\Setting;
 use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory(10)->create();
+        $settings = [
+            'school_name' => 'SK Seri Harapan',
+            'current_year' => '2026',
+            'late_cutoff' => '07:30',
+            'state' => 'Selangor',
+        ];
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        foreach ($settings as $key => $value) {
+            Setting::updateOrCreate(['key' => $key], ['value' => $value]);
+        }
+
+        User::updateOrCreate(
+            ['email' => 'admin@myhadir.test'],
+            ['name' => 'Admin', 'password' => 'password', 'role' => Role::Admin],
+        );
+
+        $this->call([
+            CalendarSeeder::class,
+            DemoSeeder::class,
         ]);
     }
 }
