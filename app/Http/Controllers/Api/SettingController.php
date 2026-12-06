@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\State;
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class SettingController extends Controller
 {
@@ -19,12 +21,10 @@ class SettingController extends Controller
             'school_name' => ['sometimes', 'string', 'max:255'],
             'current_year' => ['sometimes', 'integer', 'between:2000,2100'],
             'late_cutoff' => ['sometimes', 'date_format:H:i'],
-            'state' => ['sometimes', 'string', 'max:50'],
+            'state' => ['sometimes', Rule::enum(State::class)],
         ]);
 
-        foreach ($data as $key => $value) {
-            Setting::updateOrCreate(['key' => $key], ['value' => (string) $value]);
-        }
+        Setting::put($data);
 
         return Setting::pluck('value', 'key');
     }
