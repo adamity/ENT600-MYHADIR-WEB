@@ -2,6 +2,9 @@
 
 namespace App\Models;
 
+use chillerlan\QRCode\Common\EccLevel;
+use chillerlan\QRCode\QRCode;
+use chillerlan\QRCode\QROptions;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -10,6 +13,9 @@ use Illuminate\Support\Str;
 
 class Student extends Model
 {
+    // The printed concept card encodes "SSMS:<token>"; the scanner accepts it with or without the prefix.
+    public const QR_PREFIX = 'SSMS:';
+
     protected $fillable = ['student_no', 'name', 'qr_token'];
 
     protected static function booted(): void
@@ -26,6 +32,12 @@ class Student extends Model
         } while (static::where('qr_token', $token)->exists());
 
         return $token;
+    }
+
+    // Medium error correction so a scuffed printed card still scans.
+    public function qrImage(): string
+    {
+        return (new QRCode(new QROptions(['eccLevel' => EccLevel::M])))->render(self::QR_PREFIX . $this->qr_token);
     }
 
     public function enrolments(): HasMany

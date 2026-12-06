@@ -6,6 +6,7 @@ use App\Enums\AttendanceMethod;
 use App\Enums\AttendanceStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 class Attendance extends Model
 {
@@ -46,6 +47,11 @@ class Attendance extends Model
             $date === $today => 'not_yet',
             default => null,
         };
+    }
+
+    public static function clock(?string $time): string
+    {
+        return $time ? Carbon::parse($time)->format('g:i A') : '';
     }
 
     public static function dayEntry(?self $attendance, ?string $missingStatus): array

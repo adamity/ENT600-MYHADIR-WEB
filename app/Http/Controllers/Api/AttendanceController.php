@@ -7,14 +7,11 @@ use App\Enums\AttendanceStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Attendance;
 use App\Models\AuditLog;
-use App\Models\CalendarDay;
 use App\Models\Classroom;
-use App\Models\Setting;
 use App\Models\Student;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -133,42 +130,11 @@ class AttendanceController extends Controller
         return $attendance;
     }
 
-    // One class on one day, as the teacher's screen shows it: Present, Late, Absent, Not yet.
     public function classroom(Request $request, Classroom $classroom)
     {
         $date = $request->validate(['date' => ['nullable', 'date_format:Y-m-d']])['date'] ?? today()->toDateString();
 
-        $enrolments = $classroom->enrolments()->activeOn($date)->with('student:id,name,student_no')->get();
-        $records = Attendance::where('date', $date)
-            ->whereIn('student_id', $enrolments->pluck('student_id'))
-            ->get()
-            ->keyBy('student_id');
-
-        $isSchoolDay = CalendarDay::isSchoolDay($date);
-        $missing = $isSchoolDay ? Attendance::missingStatus($date) : null;
-
-        $pupils = $enrolments
-            ->map(fn($enrolment) => [
-                'student' => $enrolment->student,
-                ...Attendance::dayEntry($records->get($enrolment->student_id), $missing),
-            ])
-            ->sortBy('student.name')
-            ->values();
-
-        $counts = $pupils->countBy('status');
-
-        return [
-            'date' => $date,
-            'is_school_day' => $isSchoolDay,
-            'late_cutoff' => Setting::lateCutoff(),
-            'counts' => [
-                'present' => $counts['present'] ?? 0,
-                'late' => $counts['late'] ?? 0,
-                'absent' => $counts['absent'] ?? 0,
-                'not_yet' => $counts['not_yet'] ?? 0,
-            ],
-            'pupils' => $pupils,
-        ];
+        return $classroom->daySheet($date);
     }
 
     // The unique (student_id, date) index is what blocks a second scan; this turns it into a clear 409.
@@ -186,7 +152,7 @@ class AttendanceController extends Controller
 
             return response()->json([
                 'message' => $existing->checked_in_at
-                    ? "{$student->name} was already recorded at {$this->clock($existing->checked_in_at)}."
+                    ? "{$student->name} was already recorded at " . Attendance::clock($existing->checked_in_at) . '.'
                     : "{$student->name} is already marked absent.",
                 'attendance' => $existing,
             ], 409);
@@ -200,14 +166,9 @@ class AttendanceController extends Controller
 
         return response()->json([
             'message' => $attendance->checked_in_at
-                ? "{$student->name}: {$label}, {$this->clock($attendance->checked_in_at)}"
+                ? "{$student->name}: {$label}, " . Attendance::clock($attendance->checked_in_at)
                 : "{$student->name}: {$label} ({$attendance->reason})",
             'attendance' => $attendance->setRelation('student', $student),
         ], 201);
-    }
-
-    private function clock(string $time): string
-    {
-        return Carbon::parse($time)->format('g:i A');
     }
 }
