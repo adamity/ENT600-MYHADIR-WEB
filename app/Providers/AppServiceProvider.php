@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Models\Setting;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Sanctum\Sanctum;
 
@@ -22,5 +24,10 @@ class AppServiceProvider extends ServiceProvider
     {
         // A deactivated user's existing app tokens stop working too, not just new logins.
         Sanctum::authenticateAccessTokensUsing(fn($token, bool $isValid) => $isValid && $token->tokenable->is_active);
+
+        View::composer(
+            ['components.layouts.app', 'auth.login', 'cards.print'],
+            fn($view) => $view->with('school', Setting::valueOf('school_name', 'MyHadir')),
+        );
     }
 }
