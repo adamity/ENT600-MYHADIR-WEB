@@ -1,67 +1,74 @@
 <x-layouts.app title="Reports">
-    <div class="flex flex-wrap items-end justify-between gap-3">
-        <form method="GET" class="flex flex-wrap items-end gap-3">
-            <x-field label="Class">
-                <select name="classroom_id" class="select">
-                    @foreach ($classrooms as $option)
-                        <option value="{{ $option->id }}" @selected($option->id === $classroom?->id)>{{ $option->name }}</option>
-                    @endforeach
-                </select>
-            </x-field>
-            <x-field label="Month">
-                <input type="month" name="month" value="{{ $month }}" max="{{ now()->format('Y-m') }}" class="input">
-            </x-field>
-            <button class="btn btn-primary mb-1">Show</button>
-        </form>
-        @if ($classroom)
-            <a href="{{ route('reports.export', ['classroom_id' => $classroom->id, 'month' => $month]) }}" class="btn mb-1">Export (CSV)</a>
-        @endif
-    </div>
+    <x-slot:description>Monthly attendance per class. Pupils below 90% are flagged.</x-slot:description>
+    @if ($classroom)
+        <x-slot:actions>
+            <a href="{{ route('reports.export', ['classroom_id' => $classroom->id, 'month' => $month]) }}" class="btn">Export (CSV)</a>
+        </x-slot:actions>
+    @endif
+
+    <form method="GET" class="flex flex-wrap items-center gap-2">
+        <label class="select w-full sm:w-auto">
+            <span class="label">Class</span>
+            <select name="classroom_id">
+                @foreach ($classrooms as $option)
+                    <option value="{{ $option->id }}" @selected($option->id === $classroom?->id)>{{ $option->name }}</option>
+                @endforeach
+            </select>
+        </label>
+        <label class="input w-full sm:w-auto">
+            <span class="label">Month</span>
+            <input type="month" name="month" value="{{ $month }}" max="{{ now()->format('Y-m') }}">
+        </label>
+        <button class="btn">Show</button>
+    </form>
 
     @if (! $classroom)
-        <div role="alert" class="alert">No classes for {{ substr($month, 0, 4) }}.</div>
+        <div role="alert" class="alert border-base-content/10 bg-base-100">No classes for {{ substr($month, 0, 4) }}.</div>
     @else
-        <div class="card bg-base-100 shadow-sm">
-            <div class="card-body">
-                <h2 class="card-title">Monthly attendance, {{ $classroom->name }}, {{ Date::parse($month . '-01')->format('F Y') }}</h2>
-                <p class="text-sm text-base-content/70">
-                    {{ $schoolDays->count() }} school days so far. Today is not counted until it is recorded.
-                </p>
-                <div class="overflow-x-auto">
-                    <table class="table">
-                        <thead>
+        <x-panel :title="$classroom->name . ', ' . Date::parse($month . '-01')->format('F Y')"
+            :description="$schoolDays->count() . ' school days so far. Today counts once it is recorded.'">
+            <div class="overflow-x-auto">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th class="hidden md:table-cell">Student no</th>
+                            <th class="text-right">School days</th>
+                            <th class="text-right">Present</th>
+                            <th class="text-right">Late</th>
+                            <th class="text-right">Absent</th>
+                            <th class="text-right">Attendance</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($rows as $row)
+                            @php($low = $row['rate'] !== null && $row['rate'] < 90)
                             <tr>
-                                <th>Student no</th>
-                                <th>Name</th>
-                                <th>School days</th>
-                                <th>Present</th>
-                                <th>Late</th>
-                                <th>Absent</th>
-                                <th>Attendance</th>
+                                <td class="font-medium">{{ $row['student']->name }}</td>
+                                <td class="hidden whitespace-nowrap tabular-nums md:table-cell">{{ $row['student']->student_no }}</td>
+                                <td class="text-right tabular-nums">{{ $row['days'] }}</td>
+                                <td class="text-right tabular-nums">{{ $row['present'] }}</td>
+                                <td class="text-right tabular-nums">{{ $row['late'] }}</td>
+                                <td class="text-right tabular-nums">{{ $row['absent'] }}</td>
+                                <td class="text-right tabular-nums">
+                                    @if ($row['rate'] !== null)
+                                        <span @class(['inline-flex items-center gap-2', 'font-semibold' => $low]) @if ($low) title="Below 90%" @endif>
+                                            @if ($low)
+                                                <span class="size-2.5 rounded-xs bg-error"></span>
+                                            @endif
+                                            {{ $row['rate'] }}%
+                                        </span>
+                                    @endif
+                                </td>
                             </tr>
-                        </thead>
-                        <tbody>
-                            @forelse ($rows as $row)
-                                <tr>
-                                    <td class="whitespace-nowrap">{{ $row['student']->student_no }}</td>
-                                    <td class="font-medium">{{ $row['student']->name }}</td>
-                                    <td>{{ $row['days'] }}</td>
-                                    <td>{{ $row['present'] }}</td>
-                                    <td>{{ $row['late'] }}</td>
-                                    <td>{{ $row['absent'] }}</td>
-                                    <td @class(['text-error font-medium' => $row['rate'] !== null && $row['rate'] < 90])>
-                                        {{ $row['rate'] === null ? '' : $row['rate'] . '%' }}
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="7" class="text-base-content/70">No pupils in this class.</td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
+                        @empty
+                            <tr>
+                                <td colspan="7" class="text-base-content/60">No pupils in this class.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
             </div>
-        </div>
+        </x-panel>
     @endif
 </x-layouts.app>

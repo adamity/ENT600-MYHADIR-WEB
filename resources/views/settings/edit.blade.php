@@ -1,9 +1,11 @@
 <x-layouts.app title="Settings">
-    <form method="POST" action="{{ route('settings.update') }}" class="card max-w-xl bg-base-100 shadow-sm">
+    <x-slot:description>School-wide values used by the web and the app.</x-slot:description>
+
+    <x-panel as="form" method="POST" action="{{ route('settings.update') }}" class="max-w-2xl">
         @csrf
         @method('PUT')
 
-        <div class="card-body">
+        <div class="px-4 pt-2 pb-4">
             <x-field label="School name" name="school_name">
                 <input type="text" name="school_name" value="{{ old('school_name', $settings['school_name'] ?? '') }}" required maxlength="255" class="input w-full">
             </x-field>
@@ -14,16 +16,18 @@
                     @endforeach
                 </select>
             </x-field>
-            <x-field label="Current school year" name="current_year" hint="Classes and enrolments of this year are the active ones. Change it when the new year starts.">
-                <input type="number" name="current_year" value="{{ old('current_year', $settings['current_year'] ?? '') }}" required min="2000" max="2100" class="input w-full">
-            </x-field>
-            <x-field label="Late after" name="late_cutoff" hint="Scans after this time are saved as Late. Changing it does not change past records.">
-                <input type="time" name="late_cutoff" value="{{ old('late_cutoff', $settings['late_cutoff'] ?? '') }}" required class="input w-full">
-            </x-field>
-
-            <div class="card-actions mt-4 justify-end">
-                <button class="btn btn-primary">Save</button>
+            <div class="grid gap-x-4 sm:grid-cols-2">
+                <x-field label="Current school year" name="current_year" hint="Classes of this year are the active ones. Change it when the new year starts.">
+                    <input type="number" name="current_year" value="{{ old('current_year', $settings['current_year'] ?? '') }}" required min="2000" max="2100" class="input w-full">
+                </x-field>
+                <x-field label="Late after" name="late_cutoff" hint="Scans after this time are saved as Late. Past records stay as they are.">
+                    <input type="time" name="late_cutoff" value="{{ old('late_cutoff', $settings['late_cutoff'] ?? '') }}" required class="input w-full">
+                </x-field>
             </div>
         </div>
-    </form>
+
+        <x-slot:footer>
+            <button class="btn btn-primary">Save settings</button>
+        </x-slot:footer>
+    </x-panel>
 </x-layouts.app>

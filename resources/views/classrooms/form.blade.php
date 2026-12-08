@@ -1,15 +1,20 @@
-<x-layouts.app :title="$classroom->exists ? 'Edit ' . $classroom->name : 'Add class'">
-    <form method="POST" action="{{ $classroom->exists ? route('classrooms.update', $classroom) : route('classrooms.store') }}" class="card max-w-xl bg-base-100 shadow-sm">
+<x-layouts.app :title="$classroom->exists ? 'Edit class' : 'Add class'"
+    :crumbs="$classroom->exists ? ['Classes' => route('classrooms.index'), $classroom->name => route('classrooms.show', $classroom)] : ['Classes' => route('classrooms.index')]">
+    @unless ($classroom->exists)
+        <x-slot:description>A class is one group of pupils in one school year. Next year's 5 Bestari is a new class.</x-slot:description>
+    @endunless
+
+    <x-panel as="form" method="POST" action="{{ $classroom->exists ? route('classrooms.update', $classroom) : route('classrooms.store') }}" class="max-w-2xl">
         @csrf
         @if ($classroom->exists)
             @method('PUT')
         @endif
 
-        <div class="card-body">
+        <div class="px-4 pt-2 pb-4">
             <x-field label="Class name" name="name">
                 <input type="text" name="name" value="{{ old('name', $classroom->name) }}" required maxlength="50" placeholder="4 Bestari" class="input w-full">
             </x-field>
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid gap-x-4 sm:grid-cols-2">
                 <x-field label="Year (Tahun)" name="grade">
                     <select name="grade" class="select w-full">
                         @foreach (range(1, 6) as $grade)
@@ -29,11 +34,11 @@
                     @endforeach
                 </select>
             </x-field>
-
-            <div class="card-actions mt-4 justify-end">
-                <a href="{{ $classroom->exists ? route('classrooms.show', $classroom) : route('classrooms.index') }}" class="btn btn-ghost">Cancel</a>
-                <button class="btn btn-primary">Save</button>
-            </div>
         </div>
-    </form>
+
+        <x-slot:footer>
+            <a href="{{ $classroom->exists ? route('classrooms.show', $classroom) : route('classrooms.index') }}" class="btn btn-ghost">Cancel</a>
+            <button class="btn btn-primary">Save</button>
+        </x-slot:footer>
+    </x-panel>
 </x-layouts.app>

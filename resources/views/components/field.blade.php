@@ -4,8 +4,8 @@
     <legend class="fieldset-legend">{{ $label }}</legend>
     {{ $slot }}
     @if ($name && $errors->has($name))
-        <p class="label text-error">{{ $errors->first($name) }}</p>
+        <p class="label whitespace-normal text-error">{{ $errors->first($name) }}</p>
     @elseif ($hint)
-        <p class="label">{{ $hint }}</p>
+        <p class="label whitespace-normal">{{ $hint }}</p>
     @endif
 </fieldset>

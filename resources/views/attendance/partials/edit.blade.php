@@ -1,8 +1,8 @@
-<button type="button" class="btn btn-sm" onclick="document.getElementById('edit-{{ $row['attendance_id'] }}').showModal()">Edit</button>
+<button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('edit-{{ $row['attendance_id'] }}').showModal()">Edit</button>
 
 <dialog id="edit-{{ $row['attendance_id'] }}" class="modal">
     <div class="modal-box text-left">
-        <h3 class="text-lg font-bold">Edit {{ $row['student']->name }}</h3>
+        <h3 class="text-lg font-semibold">Edit {{ $row['student']->name }}</h3>
         <form method="POST" action="{{ route('attendance.update', $row['attendance_id']) }}">
             @csrf
             @method('PUT')

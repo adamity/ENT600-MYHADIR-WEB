@@ -7,7 +7,6 @@ use App\Models\Attendance;
 use App\Models\AuditLog;
 use App\Models\CalendarDay;
 use App\Models\Classroom;
-use App\Models\Enrolment;
 use App\Models\Setting;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Http\Request;
@@ -28,7 +27,7 @@ class DashboardController extends Controller
             'classes' => $classes,
             'totals' => collect(['present', 'late', 'absent', 'not_yet'])
                 ->mapWithKeys(fn($status) => [$status => $classes->sum("sheet.counts.{$status}")]),
-            'pupils' => Enrolment::activeOn($today)->count(),
+            'upcoming' => CalendarDay::where('date', '>', $today)->orderBy('date')->limit(4)->get(),
             'recent' => $request->user()->role === Role::Admin
                 ? AuditLog::with(['user:id,name', 'auditable' => fn(MorphTo $morphTo) => $morphTo->morphWith([Attendance::class => ['student:id,name']])])
                 ->latest('id')

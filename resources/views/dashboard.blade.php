@@ -1,101 +1,115 @@
-<x-layouts.app title="Dashboard">
-    <div class="flex flex-wrap items-end justify-between gap-4">
-        <div>
-            <h2 class="text-2xl font-bold">{{ today()->format('l, j F Y') }}</h2>
-            <p class="text-base-content/70">
-                @if ($isSchoolDay)
-                    School day. Pupils who arrive after {{ $lateCutoff }} are late.
-                @else
-                    Not a school day{{ $day?->label ? ': ' . $day->label : '' }}. Nobody counts as absent today.
-                @endif
-            </p>
-        </div>
+@php
+    $everyone = $classes->flatMap(fn(array $class) => $class['sheet']['pupils']);
+    $arrived = fn(array $counts) => $counts['present'] + $counts['late'];
+@endphp
+
+<x-layouts.app title="Dashboard" :heading="today()->format('l, j F Y')">
+    <x-slot:description>
+        @if ($isSchoolDay)
+            School day. Pupils who arrive after {{ $lateCutoff }} are late.
+        @else
+            Not a school day{{ $day?->label ? ': ' . $day->label : '' }}. Scans still save, but nobody counts as absent.
+        @endif
+    </x-slot:description>
+    <x-slot:actions>
         <a href="{{ route('dashboard.export') }}" class="btn">Export today (CSV)</a>
-    </div>
+    </x-slot:actions>
 
-    <div class="stats stats-vertical w-full bg-base-100 shadow-sm sm:stats-horizontal">
-        <div class="stat">
-            <div class="stat-title">Present</div>
-            <div class="stat-value text-success">{{ $totals['present'] }}</div>
-        </div>
-        <div class="stat">
-            <div class="stat-title">Late</div>
-            <div class="stat-value text-warning">{{ $totals['late'] }}</div>
-        </div>
-        <div class="stat">
-            <div class="stat-title">Absent</div>
-            <div class="stat-value text-error">{{ $totals['absent'] }}</div>
-        </div>
-        <div class="stat">
-            <div class="stat-title">Not yet</div>
-            <div class="stat-value">{{ $totals['not_yet'] }}</div>
-            <div class="stat-desc">{{ $pupils }} pupils enrolled</div>
-        </div>
-    </div>
-
-    <div class="card bg-base-100 shadow-sm">
-        <div class="card-body">
-            <h2 class="card-title">Today by class</h2>
-            <div class="overflow-x-auto">
-                <table class="table">
-                    <thead>
-                        <tr>
-                            <th>Class</th>
-                            <th>Class teacher</th>
-                            <th>Present</th>
-                            <th>Late</th>
-                            <th>Absent</th>
-                            <th>Not yet</th>
-                            <th></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse ($classes as $class)
-                            <tr>
-                                <td class="whitespace-nowrap font-medium">{{ $class['classroom']->name }}</td>
-                                <td>{{ $class['classroom']->teacher?->name ?? 'None' }}</td>
-                                <td>{{ $class['sheet']['counts']['present'] }}</td>
-                                <td>{{ $class['sheet']['counts']['late'] }}</td>
-                                <td>{{ $class['sheet']['counts']['absent'] }}</td>
-                                <td>{{ $class['sheet']['counts']['not_yet'] }}</td>
-                                <td class="text-right">
-                                    <a href="{{ route('attendance.index', ['classroom_id' => $class['classroom']->id]) }}" class="btn btn-sm">Open</a>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="7" class="text-base-content/70">No classes this year yet.</td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <section class="card flex-col justify-between gap-6 border border-base-content/10 bg-base-100 p-4 sm:p-6 md:col-span-2">
+            <div>
+                <h2 class="text-sm font-medium text-base-content/60">In school today</h2>
+                <p class="mt-1 flex items-baseline gap-3">
+                    <span class="text-6xl leading-none font-semibold tracking-tight tabular-nums">{{ $arrived($totals->all()) }}</span>
+                    <span class="text-lg text-base-content/60">of {{ $everyone->count() }} pupils</span>
+                </p>
             </div>
-        </div>
-    </div>
-
-    @if ($recent->isNotEmpty())
-        <div class="card bg-base-100 shadow-sm">
-            <div class="card-body">
-                <div class="flex items-center justify-between">
-                    <h2 class="card-title">Recent changes</h2>
-                    <a href="{{ route('audit-log.index') }}" class="link link-hover text-sm">Full audit log</a>
+            @if ($everyone->isEmpty())
+                <p class="text-sm text-base-content/60">No pupils are enrolled in a class this year yet.</p>
+            @else
+                <div class="space-y-5">
+                    <x-register :pupils="$everyone" large />
+                    <div class="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+                        @foreach (['present', 'late', 'absent', 'not_yet'] as $status)
+                            <x-status :status="$status" :count="$totals[$status]" />
+                        @endforeach
+                    </div>
                 </div>
+            @endif
+        </section>
+
+        <x-panel title="Coming up" class="md:col-span-2 xl:col-span-1">
+            @if (auth()->user()->role === \App\Enums\Role::Admin)
+                <x-slot:actions>
+                    <a href="{{ route('calendar.index') }}" class="link link-hover text-sm">Calendar</a>
+                </x-slot:actions>
+            @endif
+            <ul class="divide-y divide-base-content/10">
+                @forelse ($upcoming as $upcomingDay)
+                    <li class="flex gap-4 px-4 py-3 text-sm">
+                        <span class="w-20 shrink-0 text-base-content/60 tabular-nums">{{ Date::parse($upcomingDay->date)->format('D j M') }}</span>
+                        <span class="min-w-0">
+                            <span class="block font-medium">{{ $upcomingDay->label ?? ($upcomingDay->is_school_day ? 'School day' : 'No school') }}</span>
+                            @if ($upcomingDay->label && $upcomingDay->is_school_day)
+                                <span class="block text-base-content/60">School day</span>
+                            @endif
+                        </span>
+                    </li>
+                @empty
+                    <li class="px-4 py-3 text-sm text-base-content/60">No holidays or changes ahead.</li>
+                @endforelse
+            </ul>
+        </x-panel>
+
+        @foreach ($classes as $class)
+            @php($counts = $class['sheet']['counts'])
+            <a href="{{ route('attendance.index', ['classroom_id' => $class['classroom']->id]) }}"
+                class="card border border-base-content/10 bg-base-100 p-4 transition-colors hover:border-base-content/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                <div class="flex items-baseline justify-between gap-3">
+                    <h2 class="font-semibold">{{ $class['classroom']->name }}</h2>
+                    <p class="text-sm whitespace-nowrap tabular-nums">
+                        <span class="font-semibold">{{ $arrived($counts) }}</span>
+                        <span class="text-base-content/60">of {{ $class['sheet']['pupils']->count() }}</span>
+                    </p>
+                </div>
+                <p class="truncate text-sm text-base-content/60">{{ $class['classroom']->teacher?->name ?? 'No class teacher' }}</p>
+                <x-register :pupils="$class['sheet']['pupils']" class="mt-4" />
+                <p class="mt-3 text-sm text-base-content/60">
+                    {{ collect($counts)->filter()->map(fn(int $count, string $status) => $count . ' ' . str_replace('_', ' ', $status))->join(', ') ?: 'No scans yet' }}
+                </p>
+            </a>
+        @endforeach
+
+        @if ($recent->isNotEmpty())
+            <x-panel title="Recent changes" class="md:col-span-2 xl:col-span-3">
+                <x-slot:actions>
+                    <a href="{{ route('audit-log.index') }}" class="link link-hover text-sm">Audit log</a>
+                </x-slot:actions>
                 <div class="overflow-x-auto">
                     <table class="table">
+                        <thead>
+                            <tr>
+                                <th>When</th>
+                                <th>What</th>
+                                <th>Pupil or day</th>
+                                <th>Change</th>
+                                <th>By</th>
+                            </tr>
+                        </thead>
                         <tbody>
                             @foreach ($recent as $log)
                                 <tr>
-                                    <td class="whitespace-nowrap text-base-content/70">{{ $log->created_at->format('j M, g:i A') }}</td>
-                                    <td>{{ $log->actionLabel() }}</td>
+                                    <td class="whitespace-nowrap text-base-content/60 tabular-nums">{{ $log->created_at->format('j M, g:i A') }}</td>
+                                    <td class="whitespace-nowrap font-medium">{{ $log->actionLabel() }}</td>
                                     <td>{{ $log->subjectLabel() }}</td>
-                                    <td>{{ $log->changeSummary() }}</td>
-                                    <td>{{ $log->user->name }}</td>
+                                    <td class="text-base-content/60">{{ $log->changeSummary() }}</td>
+                                    <td class="whitespace-nowrap">{{ $log->user->name }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
                     </table>
                 </div>
-            </div>
-        </div>
-    @endif
+            </x-panel>
+        @endif
+    </div>
 </x-layouts.app>

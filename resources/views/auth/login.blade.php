@@ -1,26 +1,33 @@
-<x-layouts.base title="Log in" class="grid place-items-center p-4">
-    <div class="absolute top-2 right-2">
+<x-layouts.base title="Log in" class="flex flex-col">
+    <div class="flex justify-end p-3">
         <x-theme-picker />
     </div>
 
-    <div class="card w-full max-w-sm bg-base-100 shadow-sm">
-        <form method="POST" action="{{ route('login') }}" class="card-body">
-            @csrf
-            <h1 class="card-title text-2xl">MyHadir</h1>
-            <p class="text-base-content/70">{{ $school }}</p>
+    <main class="grid flex-1 place-items-center px-4 pb-16">
+        <div class="w-full max-w-sm">
+            <h1 class="text-2xl font-semibold tracking-tight">MyHadir</h1>
+            <p class="text-base-content/60">{{ $school }}</p>
 
-            <x-field label="Email" name="email">
-                <input type="email" name="email" value="{{ old('email') }}" required autofocus class="input w-full">
-            </x-field>
-            <x-field label="Password" name="password">
-                <input type="password" name="password" required class="input w-full">
-            </x-field>
-            <label class="label mt-2">
-                <input type="checkbox" name="remember" class="checkbox checkbox-sm">
-                Remember me
-            </label>
+            <x-panel as="form" method="POST" action="{{ route('login') }}" class="mt-6">
+                @csrf
+                <div class="px-4 pt-2 pb-4">
+                    <x-field label="Email" name="email">
+                        <input type="email" name="email" value="{{ old('email') }}" required autofocus autocomplete="username" class="input w-full">
+                    </x-field>
+                    <x-field label="Password" name="password">
+                        <input type="password" name="password" required autocomplete="current-password" class="input w-full">
+                    </x-field>
+                    <label class="label mt-3 gap-2 text-base-content">
+                        <input type="checkbox" name="remember" class="checkbox checkbox-sm">
+                        Remember me
+                    </label>
+                </div>
+                <x-slot:footer>
+                    <button class="btn btn-primary w-full">Log in</button>
+                </x-slot:footer>
+            </x-panel>
 
-            <button class="btn btn-primary mt-4">Log in</button>
-        </form>
-    </div>
+            <p class="mt-4 text-sm text-base-content/60">Parents use the MyHadir app. This site is for teachers and the school office.</p>
+        </div>
+    </main>
 </x-layouts.base>

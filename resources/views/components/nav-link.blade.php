@@ -1,3 +1,3 @@
 @props(['href', 'active' => false])
 
-<li><a href="{{ $href }}" @class(['menu-active' => $active])>{{ $slot }}</a></li>
+<li><a href="{{ $href }}" @if ($active) aria-current="page" @endif>{{ $slot }}</a></li>

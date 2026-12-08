@@ -7,9 +7,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $title }} | MyHadir</title>
     <script>document.documentElement.dataset.theme = localStorage.getItem('theme') || 'light';</script>
+    <link rel="preconnect" href="https://fonts.bunny.net">
+    <link rel="stylesheet" href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body {{ $attributes->class('min-h-screen bg-base-200') }}>
+<body {{ $attributes->class('min-h-screen bg-base-200 text-base-content antialiased') }}>
     {{ $slot }}
 </body>
 </html>

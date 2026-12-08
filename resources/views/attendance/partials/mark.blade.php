@@ -1,8 +1,8 @@
-<button type="button" class="btn btn-sm btn-primary" onclick="document.getElementById('mark-{{ $row['student']->id }}').showModal()">Mark</button>
+<button type="button" class="btn btn-sm" onclick="document.getElementById('mark-{{ $row['student']->id }}').showModal()">Mark</button>
 
 <dialog id="mark-{{ $row['student']->id }}" class="modal">
     <div class="modal-box text-left">
-        <h3 class="text-lg font-bold">Mark {{ $row['student']->name }}</h3>
+        <h3 class="text-lg font-semibold">Mark {{ $row['student']->name }}</h3>
         <form method="POST" action="{{ route('attendance.store') }}">
             @csrf
             <input type="hidden" name="student_id" value="{{ $row['student']->id }}">

@@ -84,7 +84,7 @@ class AuditLog extends Model
         if (is_array($old) && is_array($new)) {
             return collect($new)
                 ->filter(fn($value, $key) => ($old[$key] ?? null) !== $value)
-                ->map(fn($value, $key) => (self::FIELDS[$key] ?? $key) . ': ' . self::show($old[$key] ?? null) . ' → ' . self::show($value))
+                ->map(fn($value, $key) => (self::FIELDS[$key] ?? $key) . ': ' . self::show($old[$key] ?? null, $key) . ' → ' . self::show($value, $key))
                 ->implode(', ') ?: 'No change';
         }
 
@@ -92,14 +92,15 @@ class AuditLog extends Model
             return self::show($old) . ' → ' . self::show($new);
         }
 
-        return collect($changes)->map(fn($value, $key) => (self::FIELDS[$key] ?? $key) . ': ' . self::show($value))->implode(', ');
+        return collect($changes)->map(fn($value, $key) => (self::FIELDS[$key] ?? $key) . ': ' . self::show($value, $key))->implode(', ');
     }
 
-    private static function show(mixed $value): string
+    private static function show(mixed $value, string|int|null $key = null): string
     {
         return match (true) {
             $value === null => 'none',
             is_bool($value) => $value ? 'yes' : 'no',
+            $key === 'checked_in_at' => Attendance::clock($value),
             default => (string) $value,
         };
     }

@@ -1,5 +1,8 @@
 @if (session('status'))
-    <div role="alert" class="alert alert-success">{{ session('status') }}</div>
+    <div role="status" class="alert border-base-content/10 bg-base-100">
+        <span class="size-2.5 rounded-xs bg-success"></span>
+        <span>{{ session('status') }}</span>
+    </div>
 @endif
 
 @if (session('error'))
