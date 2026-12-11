@@ -5,11 +5,13 @@
 
     <main class="grid flex-1 place-items-center px-4 pb-16">
         <div class="w-full max-w-sm">
-            @if ($logo)
-                <img src="{{ $logo }}" alt="{{ $school }} logo" class="mb-4 size-16 object-contain">
-            @endif
-            <h1 class="text-2xl font-semibold tracking-tight">MyHadir</h1>
-            <p class="text-base-content/60">{{ $school }}</p>
+            <div class="text-center">
+                @if ($logo)
+                    <img src="{{ $logo }}" alt="{{ $school }} logo" class="mx-auto mb-4 size-16 object-contain rounded-lg">
+                @endif
+                <h1 class="text-2xl font-semibold tracking-tight">MyHadir</h1>
+                <p class="text-base-content/60">{{ $school }}</p>
+            </div>
 
             <x-panel as="form" method="POST" action="{{ route('login') }}" class="mt-6">
                 @csrf

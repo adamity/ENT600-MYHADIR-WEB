@@ -29,7 +29,7 @@
                 <div class="flex h-[85.6mm] w-[54mm] flex-col border-r border-dashed border-base-content/50">
                     <div class="flex items-center gap-[2mm] border-b border-base-content px-[4mm] py-[3mm]">
                         @if ($logo)
-                            <img src="{{ $logo }}" alt="" class="size-[8mm] shrink-0 object-contain">
+                            <img src="{{ $logo }}" alt="" class="size-[8mm] shrink-0 object-contain rounded-lg">
                         @endif
                         <div class="min-w-0">
                             <p class="text-[6.5pt] uppercase tracking-wide">{{ $school }}</p>
@@ -49,7 +49,7 @@
                 <div class="flex h-[85.6mm] w-[54mm] flex-col">
                     <div class="flex items-center gap-[2mm] border-b border-base-content px-[4mm] py-[3mm]">
                         @if ($logo)
-                            <img src="{{ $logo }}" alt="" class="size-[8mm] shrink-0 object-contain">
+                            <img src="{{ $logo }}" alt="" class="size-[8mm] shrink-0 object-contain rounded-lg">
                         @endif
                         <div class="min-w-0">
                             <p class="text-[6.5pt] uppercase tracking-wide">{{ $school }}</p>

@@ -19,7 +19,7 @@
                 </label>
                 <a href="{{ route('dashboard') }}" class="flex items-center gap-2 text-base font-semibold tracking-tight">
                     @if ($logo)
-                        <img src="{{ $logo }}" alt="" class="size-7 object-contain">
+                        <img src="{{ $logo }}" alt="" class="size-7 object-contain rounded-lg">
                     @endif
                     MyHadir
                 </a>
@@ -57,7 +57,7 @@
             <aside class="flex h-full w-64 flex-col border-r border-base-content/10 bg-base-100">
                 <a href="{{ route('dashboard') }}" class="flex items-center gap-3 px-6 pt-6 pb-4">
                     @if ($logo)
-                        <img src="{{ $logo }}" alt="" class="size-10 shrink-0 object-contain">
+                        <img src="{{ $logo }}" alt="" class="size-10 shrink-0 object-contain rounded-lg">
                     @endif
                     <span class="min-w-0">
                         <span class="block text-lg leading-tight font-semibold tracking-tight">MyHadir</span>
