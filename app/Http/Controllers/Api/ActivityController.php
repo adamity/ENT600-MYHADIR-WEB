@@ -36,6 +36,8 @@ class ActivityController extends Controller
 
     public function update(Request $request, Activity $activity)
     {
+        $this->authorizeEdit($request, $activity);
+
         $data = $request->validate([
             'title' => ['sometimes', 'string', 'max:255'],
             'level' => ['sometimes', Rule::enum(ActivityLevel::class)],
@@ -47,8 +49,10 @@ class ActivityController extends Controller
         return $activity;
     }
 
-    public function destroy(Activity $activity)
+    public function destroy(Request $request, Activity $activity)
     {
+        $this->authorizeEdit($request, $activity);
+
         $activity->delete();
 
         return response()->noContent();
@@ -60,6 +64,7 @@ class ActivityController extends Controller
             'student_id' => ['required', 'exists:students,id'],
             'achievement' => ['nullable', 'string', 'max:100'],
         ]);
+        abort_unless($request->user()->canView(Student::find($data['student_id'])), 403, 'This pupil is not in one of your classes.');
 
         $activity->students()->syncWithoutDetaching([
             $data['student_id'] => ['achievement' => $data['achievement'] ?? null],
@@ -68,10 +73,17 @@ class ActivityController extends Controller
         return $activity->load('students');
     }
 
-    public function removeStudent(Activity $activity, Student $student)
+    public function removeStudent(Request $request, Activity $activity, Student $student)
     {
+        abort_unless($request->user()->canView($student), 403, 'This pupil is not in one of your classes.');
+
         $activity->students()->detach($student);
 
         return response()->noContent();
+    }
+
+    private function authorizeEdit(Request $request, Activity $activity): void
+    {
+        abort_unless($activity->editableBy($request->user()), 403, 'Only the school office or the teacher who added this activity can change it.');
     }
 }

@@ -72,6 +72,22 @@
                             @endforelse
                         </ul>
                     </x-panel>
+                    <x-panel title="Teaches this year" description="Set on each class page.">
+                        <ul class="divide-y divide-base-content/10">
+                            @forelse ($user->teachings->groupBy('subject.name')->sortKeys() as $subjectName => $teachings)
+                                <li class="px-4 py-3 text-sm">
+                                    <p class="font-medium">{{ $subjectName }}</p>
+                                    <p class="text-base-content/60">
+                                        @foreach ($teachings->sortBy('classroom.name') as $teaching)
+                                            <a href="{{ route('classrooms.show', $teaching->classroom) }}" class="link link-hover">{{ $teaching->classroom->name }}</a>@unless ($loop->last), @endunless
+                                        @endforeach
+                                    </p>
+                                </li>
+                            @empty
+                                <li class="px-4 py-3 text-sm text-base-content/60">No subjects yet.</li>
+                            @endforelse
+                        </ul>
+                    </x-panel>
                 @endif
 
                 @unless ($user->is(auth()->user()))

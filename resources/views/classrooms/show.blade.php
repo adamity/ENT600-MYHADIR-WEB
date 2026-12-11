@@ -38,6 +38,46 @@
         </div>
     </x-panel>
 
+    <x-panel as="form" method="POST" action="{{ route('classrooms.subjects', $classroom) }}" title="Subjects"
+        description="Who teaches each subject here. Teachers only see the classes they teach or are class teacher of.">
+        @csrf
+        @method('PUT')
+        <div class="overflow-x-auto">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Subject</th>
+                        <th>Teacher</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($subjects as $subject)
+                        <tr>
+                            <td class="font-medium">{{ $subject->name }}</td>
+                            <td>
+                                <select name="teachers[{{ $subject->id }}]" aria-label="Teacher for {{ $subject->name }}" class="select select-sm w-full min-w-56 sm:w-80">
+                                    <option value="">Not taught</option>
+                                    @foreach ($teachers as $teacher)
+                                        <option value="{{ $teacher->id }}" @selected($teacherOf->get($subject->id) === $teacher->id)>{{ $teacher->name }}</option>
+                                    @endforeach
+                                </select>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="2" class="text-base-content/60">No subjects yet. Add them on the Subjects page.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+        @if ($subjects->isNotEmpty())
+            <x-slot:footer>
+                <button class="btn btn-primary">Save subjects</button>
+            </x-slot:footer>
+        @endif
+    </x-panel>
+
     @if ($enrolments->isEmpty())
         <x-panel title="Delete class" description="Only a class with no pupils can be deleted.">
             <x-slot:actions>

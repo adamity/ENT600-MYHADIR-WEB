@@ -13,4 +13,9 @@ class Subject extends Model
     {
         return $this->hasMany(PbdRecord::class);
     }
+
+    public function teachings(): HasMany
+    {
+        return $this->hasMany(Teaching::class);
+    }
 }

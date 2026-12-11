@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\PbdPeriod;
+use App\Enums\Role;
 use App\Models\Classroom;
 use App\Models\Enrolment;
 use App\Models\PbdRecord;
@@ -22,10 +23,19 @@ class PbdController extends Controller
             'period' => ['nullable', Rule::enum(PbdPeriod::class)],
         ]);
         $year = Setting::currentYear();
+        $user = $request->user();
+        $isTeacher = $user->role !== Role::Admin;
 
-        $classrooms = Classroom::forYear($year)->get();
+        // A teacher gives TP only for the subjects they teach, in the classes they teach them.
+        $classrooms = Classroom::forYear($year)
+            ->when($isTeacher, fn($query) => $query->whereRelation('teachings', 'teacher_id', $user->id))
+            ->get();
         $classroom = $this->pickClassroom($classrooms, $data['classroom_id'] ?? null);
-        $subjects = Subject::orderBy('name')->get();
+        $subjects = Subject::orderBy('name')
+            ->when($isTeacher, fn($query) => $query->whereHas('teachings', fn($query) => $query
+                ->where('teacher_id', $user->id)
+                ->where('classroom_id', $classroom?->id)))
+            ->get();
         $subject = $subjects->firstWhere('id', (int) ($data['subject_id'] ?? 0)) ?? $subjects->first();
         // PBD is reported mid-year and at the end of the year.
         $period = PbdPeriod::tryFrom($data['period'] ?? '') ?? (now()->month >= 7 ? PbdPeriod::EndYear : PbdPeriod::MidYear);
@@ -56,6 +66,8 @@ class PbdController extends Controller
             'comment' => ['array'],
             'comment.*' => ['nullable', 'string', 'max:255'],
         ]);
+
+        abort_unless($request->user()->canGrade((int) $data['classroom_id'], (int) $data['subject_id']), 403, "You don't teach this subject in this class.");
 
         $levels = Arr::only($data['tp'] ?? [], Enrolment::where('classroom_id', $data['classroom_id'])->pluck('student_id')->all());
 

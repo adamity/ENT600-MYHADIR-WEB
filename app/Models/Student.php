@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use App\Enums\Role;
 use chillerlan\QRCode\Common\EccLevel;
 use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\QROptions;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -38,6 +40,16 @@ class Student extends Model
     public function qrImage(): string
     {
         return (new QRCode(new QROptions(['eccLevel' => EccLevel::M])))->render(self::QR_PREFIX . $this->qr_token);
+    }
+
+    // Admins see every pupil, teachers the pupils in their classes, parents their linked children.
+    public function scopeVisibleTo(Builder $query, User $user): void
+    {
+        if ($user->role === Role::Parent) {
+            $query->whereRelation('guardians', 'users.id', $user->id);
+        } elseif ($user->role !== Role::Admin) {
+            $query->whereHas('enrolments', fn(Builder $query) => $query->whereIn('classroom_id', Classroom::visibleTo($user)->select('id')));
+        }
     }
 
     public function enrolments(): HasMany

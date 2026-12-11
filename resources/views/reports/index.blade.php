@@ -23,7 +23,9 @@
     </form>
 
     @if (! $classroom)
-        <div role="alert" class="alert border-base-content/10 bg-base-100">No classes for {{ substr($month, 0, 4) }}.</div>
+        <div role="alert" class="alert border-base-content/10 bg-base-100">
+            {{ auth()->user()->role === \App\Enums\Role::Admin ? 'No classes for ' . substr($month, 0, 4) . '.' : "You aren't assigned to a class yet. The school office sets this on each class page." }}
+        </div>
     @else
         <x-panel :title="$classroom->name . ', ' . Date::parse($month . '-01')->format('F Y')"
             :description="$schoolDays->count() . ' school days so far. Today counts once it is recorded.'">

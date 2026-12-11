@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Setting;
 use App\Models\Subject;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -10,7 +11,12 @@ class SubjectController extends Controller
 {
     public function index()
     {
-        return view('subjects.index', ['subjects' => Subject::withCount('pbdRecords')->orderBy('name')->get()]);
+        return view('subjects.index', [
+            'subjects' => Subject::withCount([
+                'pbdRecords',
+                'teachings as classes_count' => fn($query) => $query->whereRelation('classroom', 'academic_year', Setting::currentYear()),
+            ])->orderBy('name')->get(),
+        ]);
     }
 
     public function store(Request $request)

@@ -16,6 +16,8 @@ use App\Http\Controllers\SubjectController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
+Route::get('school-logo', [SettingController::class, 'logo'])->name('school-logo');
+
 Route::middleware('guest')->group(function () {
     Route::get('login', [LoginController::class, 'create'])->name('login');
     Route::post('login', [LoginController::class, 'store']);
@@ -54,6 +56,7 @@ Route::middleware('auth')->group(function () {
 
         Route::resource('classrooms', ClassroomController::class);
         Route::get('classrooms/{classroom}/cards', [CardController::class, 'classroom'])->name('classrooms.cards');
+        Route::put('classrooms/{classroom}/subjects', [ClassroomController::class, 'subjects'])->name('classrooms.subjects');
 
         Route::resource('users', UserController::class)->except(['show', 'destroy']);
         Route::patch('users/{user}/active', [UserController::class, 'toggleActive'])->name('users.toggle-active');

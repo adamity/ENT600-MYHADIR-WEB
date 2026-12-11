@@ -16,6 +16,7 @@ class StudentController extends Controller
     public function index(Request $request)
     {
         return Student::with('currentEnrolment.classroom:id,name')
+            ->visibleTo($request->user())
             ->when($request->query('q'), fn($query, $term) => $query->where(fn($query) => $query
                 ->where('name', 'like', "%{$term}%")
                 ->orWhere('student_no', 'like', "%{$term}%")))
@@ -48,8 +49,10 @@ class StudentController extends Controller
         return response()->json($student->load('enrolments.classroom:id,name'), 201);
     }
 
-    public function show(Student $student)
+    public function show(Request $request, Student $student)
     {
+        abort_unless($request->user()->canView($student), 403, 'This pupil is not in one of your classes.');
+
         return $student->load(['enrolments.classroom:id,name', 'guardians']);
     }
 

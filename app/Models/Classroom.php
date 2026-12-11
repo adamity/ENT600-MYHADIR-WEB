@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\Role;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -21,9 +22,25 @@ class Classroom extends Model
         return $this->hasMany(Enrolment::class);
     }
 
+    public function teachings(): HasMany
+    {
+        return $this->hasMany(Teaching::class);
+    }
+
     public function scopeForYear(Builder $query, int $year): void
     {
         $query->where('academic_year', $year)->orderBy('grade')->orderBy('name');
+    }
+
+    // Admins see every class. Everyone else only this year's classes they are class teacher of or teach a subject in.
+    public function scopeVisibleTo(Builder $query, User $user): void
+    {
+        if ($user->role !== Role::Admin) {
+            $query->where('academic_year', Setting::currentYear())
+                ->where(fn(Builder $query) => $query
+                    ->where('class_teacher_id', $user->id)
+                    ->orWhereRelation('teachings', 'teacher_id', $user->id));
+        }
     }
 
     // One class on one day, as the teacher's screen shows it: Present, Late, Absent, Not yet.

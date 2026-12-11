@@ -1,5 +1,5 @@
 <x-layouts.app title="Subjects">
-    <x-slot:description>One subject covers Tahun 1 to 6. A subject with PBD records can be renamed but not deleted.</x-slot:description>
+    <x-slot:description>One subject covers Tahun 1 to 6. Set who teaches it on each class page. A subject with PBD records can be renamed but not deleted.</x-slot:description>
 
     <x-panel class="max-w-3xl">
         <x-slot:actions>
@@ -14,6 +14,7 @@
                 <thead>
                     <tr>
                         <th>Name</th>
+                        <th class="text-right">Classes</th>
                         <th class="text-right">PBD records</th>
                         <th></th>
                     </tr>
@@ -29,6 +30,7 @@
                                     <button class="btn btn-sm join-item">Rename</button>
                                 </form>
                             </td>
+                            <td class="text-right tabular-nums">{{ $subject->classes_count }}</td>
                             <td class="text-right tabular-nums">{{ $subject->pbd_records_count }}</td>
                             <td class="text-right">
                                 @if ($subject->pbd_records_count === 0)
@@ -42,7 +44,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="3" class="text-base-content/60">No subjects yet. Add the first one above.</td>
+                            <td colspan="4" class="text-base-content/60">No subjects yet. Add the first one above.</td>
                         </tr>
                     @endforelse
                 </tbody>

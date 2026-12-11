@@ -48,7 +48,7 @@ class ReportController extends Controller
         $from = "{$month}-01";
         $to = min(Carbon::parse($from)->endOfMonth()->toDateString(), today()->toDateString());
 
-        $classrooms = Classroom::forYear((int) substr($month, 0, 4))->get();
+        $classrooms = Classroom::visibleTo($request->user())->forYear((int) substr($month, 0, 4))->get();
         $classroom = $this->pickClassroom($classrooms, $data['classroom_id'] ?? null);
         $schoolDays = $from <= $to ? collect(CalendarDay::schoolDayMap($from, $to))->filter()->keys() : collect();
         $rows = collect();

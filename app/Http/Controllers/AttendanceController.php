@@ -22,7 +22,7 @@ class AttendanceController extends Controller
         ]);
         $date = $data['date'] ?? today()->toDateString();
 
-        $classrooms = Classroom::forYear((int) substr($date, 0, 4))->get();
+        $classrooms = Classroom::visibleTo($request->user())->forYear((int) substr($date, 0, 4))->get();
         $classroom = $this->pickClassroom($classrooms, $data['classroom_id'] ?? null);
 
         return view('attendance.index', [
@@ -49,6 +49,7 @@ class AttendanceController extends Controller
         ], ['checked_in_at.required' => 'Give the arrival time for a past day.']);
 
         $student = Student::find($data['student_id']);
+        abort_unless($request->user()->canView($student), 403, 'This pupil is not in one of your classes.');
         $time = null;
 
         if ($data['status'] === AttendanceStatus::Present->value) {
@@ -76,6 +77,8 @@ class AttendanceController extends Controller
 
     public function update(Request $request, Attendance $attendance)
     {
+        abort_unless($request->user()->canView($attendance->student), 403, 'This pupil is not in one of your classes.');
+
         $data = $request->validate([
             'status' => ['required', Rule::enum(AttendanceStatus::class)],
             'checked_in_at' => [

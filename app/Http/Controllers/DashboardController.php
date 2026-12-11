@@ -18,7 +18,7 @@ class DashboardController extends Controller
     public function index(Request $request)
     {
         $today = today()->toDateString();
-        $classes = $this->todayByClass($today);
+        $classes = $this->todayByClass($request, $today);
 
         return view('dashboard', [
             'day' => CalendarDay::find($today),
@@ -37,11 +37,11 @@ class DashboardController extends Controller
         ]);
     }
 
-    public function export()
+    public function export(Request $request)
     {
         $today = today()->toDateString();
 
-        $rows = $this->todayByClass($today)->flatMap(fn(array $class) => $class['sheet']['pupils']->map(fn(array $row) => [
+        $rows = $this->todayByClass($request, $today)->flatMap(fn(array $class) => $class['sheet']['pupils']->map(fn(array $row) => [
             $class['classroom']->name,
             $row['student']->student_no,
             $row['student']->name,
@@ -58,9 +58,10 @@ class DashboardController extends Controller
         return $this->csv("attendance-{$today}.csv", ['Class', 'Student no', 'Name', 'Status', 'Arrived', 'Method', 'Reason'], $rows);
     }
 
-    private function todayByClass(string $today): Collection
+    private function todayByClass(Request $request, string $today): Collection
     {
         return Classroom::with('teacher:id,name')
+            ->visibleTo($request->user())
             ->forYear((int) substr($today, 0, 4))
             ->get()
             ->map(fn(Classroom $classroom) => ['classroom' => $classroom, 'sheet' => $classroom->daySheet($today)]);

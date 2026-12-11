@@ -45,6 +45,11 @@ class User extends Authenticatable
         return $this->hasMany(Classroom::class, 'class_teacher_id');
     }
 
+    public function teachings(): HasMany
+    {
+        return $this->hasMany(Teaching::class, 'teacher_id');
+    }
+
     public function children(): BelongsToMany
     {
         return $this->belongsToMany(Student::class, 'guardian_student')->withPivot('relationship');
@@ -60,10 +65,16 @@ class User extends Authenticatable
         return $this->hasMany(AuditLog::class);
     }
 
-    // Staff see every pupil; anyone else only the children linked to them in guardian_student.
-    public function canView(Student $student): bool
+    // Same rules as the lists: each model's visibleTo scope.
+    public function canView(Student|Classroom $record): bool
     {
-        return in_array($this->role, [Role::Admin, Role::Teacher], true)
-            || $this->children()->whereKey($student->id)->exists();
+        return $record::visibleTo($this)->whereKey($record->getKey())->exists();
+    }
+
+    // Admins can give any TP; a teacher only for a subject they teach in that class.
+    public function canGrade(?int $classroomId, int $subjectId): bool
+    {
+        return $this->role === Role::Admin
+            || $this->teachings()->where('classroom_id', $classroomId)->where('subject_id', $subjectId)->exists();
     }
 }

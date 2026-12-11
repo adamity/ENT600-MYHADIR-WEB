@@ -26,6 +26,7 @@ class AttendanceController extends Controller
         ]);
 
         return Attendance::with('student:id,name,student_no')
+            ->whereHas('student', fn($query) => $query->visibleTo($request->user()))
             ->when($request->query('date'), fn($query, $date) => $query->where('date', $date))
             ->when($request->query('student_id'), fn($query, $id) => $query->where('student_id', $id))
             ->when($request->query('classroom_id'), fn($query, $id) => $query->whereRelation('student.enrolments', 'classroom_id', $id))
@@ -50,8 +51,14 @@ class AttendanceController extends Controller
 
         $today = today()->toDateString();
 
-        if (! $student->enrolments()->activeOn($today)->exists()) {
+        $enrolment = $student->enrolments()->activeOn($today)->with('classroom:id,name')->first();
+
+        if (! $enrolment) {
             return response()->json(['message' => "{$student->name} is not enrolled in a class today."], 422);
+        }
+
+        if (! $request->user()->canView($student)) {
+            return response()->json(['message' => "{$student->name} is in {$enrolment->classroom->name}, not one of your classes."], 403);
         }
 
         $time = now()->format('H:i:s');
@@ -74,6 +81,9 @@ class AttendanceController extends Controller
             'reason' => ['required', 'string', 'max:255'],
         ]);
 
+        $student = Student::find($data['student_id']);
+        abort_unless($request->user()->canView($student), 403, 'This pupil is not in one of your classes.');
+
         $date = $data['date'] ?? today()->toDateString();
         $time = null;
 
@@ -84,7 +94,7 @@ class AttendanceController extends Controller
             abort_unless($time, 422, 'Give the arrival time for a past day.');
         }
 
-        return $this->record($request, Student::find($data['student_id']), $date, [
+        return $this->record($request, $student, $date, [
             'status' => $time ? Attendance::statusAt($time) : AttendanceStatus::Absent,
             'checked_in_at' => $time,
             'method' => AttendanceMethod::Manual,
@@ -92,13 +102,17 @@ class AttendanceController extends Controller
         ]);
     }
 
-    public function show(Attendance $attendance)
+    public function show(Request $request, Attendance $attendance)
     {
+        abort_unless($request->user()->canView($attendance->student), 403, 'This pupil is not in one of your classes.');
+
         return $attendance->load(['student', 'recorder:id,name']);
     }
 
     public function update(Request $request, Attendance $attendance)
     {
+        abort_unless($request->user()->canView($attendance->student), 403, 'This pupil is not in one of your classes.');
+
         $data = $request->validate([
             'status' => ['required', Rule::enum(AttendanceStatus::class)],
             'checked_in_at' => ['nullable', 'date_format:H:i'],
@@ -132,6 +146,8 @@ class AttendanceController extends Controller
 
     public function classroom(Request $request, Classroom $classroom)
     {
+        abort_unless($request->user()->canView($classroom), 403, 'This class is not one of yours.');
+
         $date = $request->validate(['date' => ['nullable', 'date_format:Y-m-d']])['date'] ?? today()->toDateString();
 
         return $classroom->daySheet($date);

@@ -29,7 +29,9 @@
     </form>
 
     @if (! $classroom || ! $subject)
-        <div role="alert" class="alert border-base-content/10 bg-base-100">Add a class and a subject first.</div>
+        <div role="alert" class="alert border-base-content/10 bg-base-100">
+            {{ auth()->user()->role === \App\Enums\Role::Admin ? 'Add a class and a subject first.' : "You don't teach a subject in a class yet. The school office sets this on each class page." }}
+        </div>
     @else
         <x-panel as="form" method="POST" action="{{ route('pbd.store') }}"
             :title="$subject->name . ', ' . $classroom->name"

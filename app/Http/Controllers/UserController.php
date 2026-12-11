@@ -18,13 +18,18 @@ class UserController extends Controller
         return view('users.index', [
             'role' => $role,
             'users' => User::where('role', $role)
-                ->with(['classrooms' => fn($query) => $query->where('academic_year', $year), 'children'])
+                ->with([
+                    'classrooms' => fn($query) => $query->where('academic_year', $year),
+                    'teachings' => fn($query) => $query->whereRelation('classroom', 'academic_year', $year)->with('subject:id,name'),
+                    'children',
+                ])
                 ->when($request->query('q'), fn($query, $term) => $query->where(fn($query) => $query
                     ->where('name', 'like', "%{$term}%")
                     ->orWhere('email', 'like', "%{$term}%")))
                 ->orderByDesc('is_active')
                 ->orderBy('name')
-                ->get(),
+                ->paginate(50)
+                ->withQueryString(),
         ]);
     }
 
@@ -50,7 +55,11 @@ class UserController extends Controller
 
     public function edit(User $user)
     {
-        return view('users.form', ['user' => $user->load('children', 'classrooms')]);
+        return view('users.form', ['user' => $user->load([
+            'children',
+            'classrooms',
+            'teachings' => fn($query) => $query->whereRelation('classroom', 'academic_year', Setting::currentYear())->with('subject:id,name', 'classroom:id,name'),
+        ])]);
     }
 
     public function update(Request $request, User $user)

@@ -24,7 +24,9 @@
     </form>
 
     @if (! $classroom)
-        <div role="alert" class="alert border-base-content/10 bg-base-100">No classes for {{ substr($date, 0, 4) }} yet.</div>
+        <div role="alert" class="alert border-base-content/10 bg-base-100">
+            {{ auth()->user()->role === \App\Enums\Role::Admin ? 'No classes for ' . substr($date, 0, 4) . ' yet.' : "You aren't assigned to a class yet. The school office sets this on each class page." }}
+        </div>
     @else
         @unless ($sheet['is_school_day'])
             <div role="status" class="alert border-base-content/10 bg-base-100">

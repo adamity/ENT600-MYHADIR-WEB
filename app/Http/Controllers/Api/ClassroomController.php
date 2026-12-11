@@ -15,6 +15,7 @@ class ClassroomController extends Controller
     {
         return Classroom::with('teacher:id,name')
             ->withCount(['enrolments as students_count' => fn($query) => $query->whereNull('left_on')])
+            ->visibleTo($request->user())
             ->where('academic_year', $request->integer('academic_year', Setting::currentYear()))
             ->orderBy('grade')
             ->orderBy('name')
@@ -28,8 +29,10 @@ class ClassroomController extends Controller
         return response()->json(Classroom::create($data), 201);
     }
 
-    public function show(Classroom $classroom)
+    public function show(Request $request, Classroom $classroom)
     {
+        abort_unless($request->user()->canView($classroom), 403, 'This class is not one of yours.');
+
         return $classroom->load(['teacher:id,name', 'enrolments.student']);
     }
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\ActivityLevel;
 use App\Models\Activity;
+use App\Models\Classroom;
 use App\Models\Enrolment;
 use App\Models\Setting;
 use App\Models\Student;
@@ -29,15 +30,18 @@ class ActivityController extends Controller
         return redirect()->route('activities.show', $activity)->with('status', 'Activity added. Now add the pupils who took part.');
     }
 
-    public function show(Activity $activity)
+    // Everyone sees who took part; a teacher adds, edits and removes only the pupils in their own classes.
+    public function show(Request $request, Activity $activity)
     {
         $activity->load(['creator', 'students.currentEnrolment.classroom']);
 
         return view('activities.show', [
             'activity' => $activity,
             'participants' => $activity->students->sortBy('name'),
+            'mine' => Student::visibleTo($request->user())->whereKey($activity->students->modelKeys())->pluck('id'),
             'pupils' => Enrolment::with(['student', 'classroom'])
                 ->where('academic_year', Setting::currentYear())
+                ->whereIn('classroom_id', Classroom::visibleTo($request->user())->select('id'))
                 ->whereNull('left_on')
                 ->get()
                 ->sortBy('student.name')
@@ -46,20 +50,26 @@ class ActivityController extends Controller
         ]);
     }
 
-    public function edit(Activity $activity)
+    public function edit(Request $request, Activity $activity)
     {
+        $this->authorizeEdit($request, $activity);
+
         return view('activities.form', ['activity' => $activity]);
     }
 
     public function update(Request $request, Activity $activity)
     {
+        $this->authorizeEdit($request, $activity);
+
         $activity->update($this->validated($request));
 
         return redirect()->route('activities.show', $activity)->with('status', 'Activity saved.');
     }
 
-    public function destroy(Activity $activity)
+    public function destroy(Request $request, Activity $activity)
     {
+        $this->authorizeEdit($request, $activity);
+
         $activity->delete();
 
         return redirect()->route('activities.index')->with('status', "{$activity->title} deleted.");
@@ -73,17 +83,25 @@ class ActivityController extends Controller
             'achievement' => ['nullable', 'string', 'max:100'],
         ]);
         $student = Student::find($data['student_id']);
+        abort_unless($request->user()->canView($student), 403, 'This pupil is not in one of your classes.');
 
         $activity->students()->syncWithoutDetaching([$student->id => ['achievement' => $data['achievement'] ?? null]]);
 
         return back()->with('status', "{$student->name} saved.");
     }
 
-    public function removeStudent(Activity $activity, Student $student)
+    public function removeStudent(Request $request, Activity $activity, Student $student)
     {
+        abort_unless($request->user()->canView($student), 403, 'This pupil is not in one of your classes.');
+
         $activity->students()->detach($student);
 
         return back()->with('status', "{$student->name} removed.");
+    }
+
+    private function authorizeEdit(Request $request, Activity $activity): void
+    {
+        abort_unless($activity->editableBy($request->user()), 403, 'Only the school office or the teacher who added this activity can change it.');
     }
 
     private function validated(Request $request): array
