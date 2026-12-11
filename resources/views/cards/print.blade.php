@@ -4,6 +4,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>QR cards | MyHadir</title>
+    @if ($logo)
+        <link rel="icon" href="{{ $logo }}">
+    @endif
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link rel="stylesheet" href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600">
     @vite(['resources/css/app.css'])
@@ -24,9 +27,14 @@
         @forelse ($cards as $card)
             <div class="flex break-inside-avoid border border-base-content bg-base-100">
                 <div class="flex h-[85.6mm] w-[54mm] flex-col border-r border-dashed border-base-content/50">
-                    <div class="border-b border-base-content px-[4mm] py-[3mm]">
-                        <p class="text-[6.5pt] uppercase tracking-wide">{{ $school }}</p>
-                        <p class="text-[9pt] font-semibold">Student card</p>
+                    <div class="flex items-center gap-[2mm] border-b border-base-content px-[4mm] py-[3mm]">
+                        @if ($logo)
+                            <img src="{{ $logo }}" alt="" class="size-[8mm] shrink-0 object-contain">
+                        @endif
+                        <div class="min-w-0">
+                            <p class="text-[6.5pt] uppercase tracking-wide">{{ $school }}</p>
+                            <p class="text-[9pt] font-semibold">Student card</p>
+                        </div>
                     </div>
                     <div class="flex flex-1 flex-col items-center justify-center gap-[2mm] px-[3mm] text-center">
                         <img src="{{ $card['student']->qrImage() }}" alt="QR code" class="size-[34mm]">
@@ -39,9 +47,14 @@
                 </div>
 
                 <div class="flex h-[85.6mm] w-[54mm] flex-col">
-                    <div class="border-b border-base-content px-[4mm] py-[3mm]">
-                        <p class="text-[6.5pt] uppercase tracking-wide">{{ $school }}</p>
-                        <p class="text-[9pt] font-semibold">How to use</p>
+                    <div class="flex items-center gap-[2mm] border-b border-base-content px-[4mm] py-[3mm]">
+                        @if ($logo)
+                            <img src="{{ $logo }}" alt="" class="size-[8mm] shrink-0 object-contain">
+                        @endif
+                        <div class="min-w-0">
+                            <p class="text-[6.5pt] uppercase tracking-wide">{{ $school }}</p>
+                            <p class="text-[9pt] font-semibold">How to use</p>
+                        </div>
                     </div>
                     <ol class="list-decimal space-y-[2mm] py-[3mm] ps-[8mm] pe-[4mm] text-[7.5pt] leading-snug">
                         <li>Show this card to the teacher at the class door.</li>

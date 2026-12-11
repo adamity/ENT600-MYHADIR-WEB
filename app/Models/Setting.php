@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\State;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class Setting extends Model
 {
@@ -36,6 +37,16 @@ class Setting extends Model
     public static function state(): State
     {
         return once(fn() => State::tryFrom(static::valueOf('state', '')) ?? State::Selangor);
+    }
+
+    // The file name is in the URL, so browsers cache the logo for good and still pick up a new upload.
+    public static function logoUrl(): ?string
+    {
+        return once(function () {
+            $path = static::valueOf('school_logo');
+
+            return $path && Storage::exists($path) ? route('school-logo', ['v' => pathinfo($path, PATHINFO_FILENAME)]) : null;
+        });
     }
 
     // A new state also swaps in that state's public holidays.

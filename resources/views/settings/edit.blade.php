@@ -1,13 +1,27 @@
 <x-layouts.app title="Settings">
     <x-slot:description>School-wide values used by the web and the app.</x-slot:description>
 
-    <x-panel as="form" method="POST" action="{{ route('settings.update') }}" class="max-w-2xl">
+    <x-panel as="form" method="POST" action="{{ route('settings.update') }}" enctype="multipart/form-data" class="max-w-2xl">
         @csrf
         @method('PUT')
 
         <div class="px-4 pt-2 pb-4">
             <x-field label="School name" name="school_name">
                 <input type="text" name="school_name" value="{{ old('school_name', $settings['school_name'] ?? '') }}" required maxlength="255" class="input w-full">
+            </x-field>
+            <x-field label="School logo" name="logo" hint="PNG, JPG or WebP, up to 1 MB. A square logo looks best. It shows in the menu, on the log in page, on QR cards and in the browser tab.">
+                <div class="flex items-center gap-4">
+                    @if ($logo)
+                        <img src="{{ $logo }}" alt="Current logo" class="size-14 shrink-0 rounded-field border border-base-content/10 bg-base-100 object-contain p-1">
+                    @endif
+                    <input type="file" name="logo" accept="image/png,image/jpeg,image/webp" class="file-input w-full">
+                </div>
+                @if ($logo)
+                    <label class="label mt-1 gap-2 text-base-content">
+                        <input type="checkbox" name="remove_logo" value="1" class="checkbox checkbox-sm">
+                        Remove the logo
+                    </label>
+                @endif
             </x-field>
             <x-field label="State" name="state" hint="Sets the school week and public holidays. Changing it keeps your own calendar edits.">
                 <select name="state" class="select w-full">

@@ -5,6 +5,9 @@
 
     <main class="grid flex-1 place-items-center px-4 pb-16">
         <div class="w-full max-w-sm">
+            @if ($logo)
+                <img src="{{ $logo }}" alt="{{ $school }} logo" class="mb-4 size-16 object-contain">
+            @endif
             <h1 class="text-2xl font-semibold tracking-tight">MyHadir</h1>
             <p class="text-base-content/60">{{ $school }}</p>
 
