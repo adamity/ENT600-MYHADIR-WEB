@@ -4,9 +4,6 @@ const showTheme = (theme) => {
     document.querySelectorAll('[data-set-theme]').forEach((button) => {
         button.classList.toggle('menu-active', button.dataset.setTheme === theme);
     });
-    document.querySelectorAll('[data-theme-name]').forEach((label) => {
-        label.textContent = theme;
-    });
 };
 
 showTheme(document.documentElement.dataset.theme);

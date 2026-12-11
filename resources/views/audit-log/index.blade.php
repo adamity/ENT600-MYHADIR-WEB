@@ -33,7 +33,12 @@
                             <td class="whitespace-nowrap font-medium">{{ $log->actionLabel() }}</td>
                             <td>{{ $log->subjectLabel() }}</td>
                             <td class="text-base-content/60">{{ $log->changeSummary() }}</td>
-                            <td class="whitespace-nowrap">{{ $log->user->name }}</td>
+                            <td class="whitespace-nowrap">
+                                <span class="inline-flex items-center gap-2">
+                                    <x-avatar :name="$log->user->name" class="size-6" />
+                                    {{ $log->user->name }}
+                                </span>
+                            </td>
                         </tr>
                     @empty
                         <tr>

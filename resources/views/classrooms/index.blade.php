@@ -26,7 +26,16 @@
                         <tr class="hover:bg-base-200/60">
                             <td><a href="{{ route('classrooms.show', $classroom) }}" class="link link-hover font-medium whitespace-nowrap">{{ $classroom->name }}</a></td>
                             <td class="whitespace-nowrap">Tahun {{ $classroom->grade }}</td>
-                            <td>{{ $classroom->teacher?->name ?? 'None' }}</td>
+                            <td>
+                                @if ($classroom->teacher)
+                                    <span class="inline-flex items-center gap-2">
+                                        <x-avatar :name="$classroom->teacher->name" class="size-6" />
+                                        {{ $classroom->teacher->name }}
+                                    </span>
+                                @else
+                                    None
+                                @endif
+                            </td>
                             <td class="text-right tabular-nums">{{ $classroom->pupils_count }}</td>
                         </tr>
                     @empty

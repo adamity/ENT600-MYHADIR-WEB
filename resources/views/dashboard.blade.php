@@ -1,4 +1,5 @@
 @php
+    $isAdmin = auth()->user()->role === \App\Enums\Role::Admin;
     $everyone = $classes->flatMap(fn(array $class) => $class['sheet']['pupils']);
     $arrived = fn(array $counts) => $counts['present'] + $counts['late'];
 @endphp
@@ -18,14 +19,14 @@
     <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         <section class="card flex-col justify-between gap-6 border border-base-content/10 bg-base-100 p-4 sm:p-6 md:col-span-2">
             <div>
-                <h2 class="text-sm font-medium text-base-content/60">In school today</h2>
+                <h2 class="text-sm font-medium text-base-content/60">{{ $isAdmin ? 'In school today' : 'In your classes today' }}</h2>
                 <p class="mt-1 flex items-baseline gap-3">
                     <span class="text-6xl leading-none font-semibold tracking-tight tabular-nums">{{ $arrived($totals->all()) }}</span>
                     <span class="text-lg text-base-content/60">of {{ $everyone->count() }} pupils</span>
                 </p>
             </div>
             @if ($everyone->isEmpty())
-                <p class="text-sm text-base-content/60">No pupils are enrolled in a class this year yet.</p>
+                <p class="text-sm text-base-content/60">{{ $isAdmin ? 'No pupils are enrolled in a class this year yet.' : "You aren't assigned to a class yet. The school office sets this on each class page." }}</p>
             @else
                 <div class="space-y-5">
                     <x-register :pupils="$everyone" large />
@@ -39,7 +40,7 @@
         </section>
 
         <x-panel title="Coming up" class="md:col-span-2 xl:col-span-1">
-            @if (auth()->user()->role === \App\Enums\Role::Admin)
+            @if ($isAdmin)
                 <x-slot:actions>
                     <a href="{{ route('calendar.index') }}" class="link link-hover text-sm">Calendar</a>
                 </x-slot:actions>
@@ -72,7 +73,14 @@
                         <span class="text-base-content/60">of {{ $class['sheet']['pupils']->count() }}</span>
                     </p>
                 </div>
-                <p class="truncate text-sm text-base-content/60">{{ $class['classroom']->teacher?->name ?? 'No class teacher' }}</p>
+                <p class="mt-1 flex items-center gap-2 text-sm text-base-content/60">
+                    @if ($class['classroom']->teacher)
+                        <x-avatar :name="$class['classroom']->teacher->name" class="size-5" />
+                        <span class="truncate">{{ $class['classroom']->teacher->name }}</span>
+                    @else
+                        No class teacher
+                    @endif
+                </p>
                 <x-register :pupils="$class['sheet']['pupils']" class="mt-4" />
                 <p class="mt-3 text-sm text-base-content/60">
                     {{ collect($counts)->filter()->map(fn(int $count, string $status) => $count . ' ' . str_replace('_', ' ', $status))->join(', ') ?: 'No scans yet' }}
@@ -103,7 +111,12 @@
                                     <td class="whitespace-nowrap font-medium">{{ $log->actionLabel() }}</td>
                                     <td>{{ $log->subjectLabel() }}</td>
                                     <td class="text-base-content/60">{{ $log->changeSummary() }}</td>
-                                    <td class="whitespace-nowrap">{{ $log->user->name }}</td>
+                                    <td class="whitespace-nowrap">
+                                        <span class="inline-flex items-center gap-2">
+                                            <x-avatar :name="$log->user->name" class="size-6" />
+                                            {{ $log->user->name }}
+                                        </span>
+                                    </td>
                                 </tr>
                             @endforeach
                         </tbody>

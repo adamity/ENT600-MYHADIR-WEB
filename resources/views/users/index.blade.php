@@ -36,6 +36,7 @@
                         <th class="hidden md:table-cell">Phone</th>
                         @if ($role->value === 'teacher')
                             <th>Class teacher of</th>
+                            <th>Teaches</th>
                         @elseif ($role->value === 'parent')
                             <th>Children</th>
                         @endif
@@ -46,12 +47,18 @@
                     @forelse ($users as $user)
                         <tr class="hover:bg-base-200/60">
                             <td>
-                                <a href="{{ route('users.edit', $user) }}" class="link link-hover font-medium">{{ $user->name }}</a>
-                                <div class="text-sm text-base-content/60">{{ $user->email }}</div>
+                                <div class="flex items-center gap-3">
+                                    <x-avatar :name="$user->name" class="size-9" />
+                                    <div class="min-w-0">
+                                        <a href="{{ route('users.edit', $user) }}" class="link link-hover font-medium">{{ $user->name }}</a>
+                                        <div class="text-sm text-base-content/60">{{ $user->email }}</div>
+                                    </div>
+                                </div>
                             </td>
                             <td class="hidden whitespace-nowrap tabular-nums md:table-cell">{{ $user->phone }}</td>
                             @if ($role->value === 'teacher')
-                                <td>{{ $user->classrooms->pluck('name')->join(', ') }}</td>
+                                <td class="whitespace-nowrap">{{ $user->classrooms->pluck('name')->join(', ') }}</td>
+                                <td>{{ $user->teachings->pluck('subject.name')->unique()->sort()->join(', ') }}</td>
                             @elseif ($role->value === 'parent')
                                 <td>{{ $user->children->pluck('name')->join(', ') }}</td>
                             @endif
@@ -64,7 +71,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" class="text-base-content/60">
+                            <td colspan="5" class="text-base-content/60">
                                 {{ request()->filled('q') ? 'Nobody matches. Try another name or email.' : 'Nobody here yet. Add the first one with Add ' . $role->value . '.' }}
                             </td>
                         </tr>
@@ -72,5 +79,6 @@
                 </tbody>
             </table>
         </div>
+        <x-pager :paginator="$users" />
     </x-panel>
 </x-layouts.app>
