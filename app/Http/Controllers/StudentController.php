@@ -72,7 +72,7 @@ class StudentController extends Controller
             'year' => $year,
             'current' => $student->enrolments->firstWhere('academic_year', $year),
             'classrooms' => Classroom::forYear($year)->get(),
-            'parents' => User::where('role', Role::Parent)->where('is_active', true)->orderBy('name')->get(),
+            'parents' => User::where('role', Role::Parent)->where('is_active', true)->orderBy('name')->get(['name', 'email']),
             'attendances' => $student->attendances()->latest('date')->limit(10)->get(),
             'pbd' => $student->pbdRecords()->with('subject')->where('academic_year', $year)->get()
                 ->groupBy('subject.name')
@@ -125,13 +125,14 @@ class StudentController extends Controller
     public function addGuardian(Request $request, Student $student)
     {
         $data = $request->validate([
-            'user_id' => ['required', Rule::exists('users', 'id')->where('role', Role::Parent->value)],
+            'email' => ['required', Rule::exists('users', 'email')->where('role', Role::Parent->value)->where('is_active', true)],
             'relationship' => ['required', Rule::enum(Relationship::class)],
-        ]);
+        ], ['email.exists' => 'Pick a parent from the list. A new parent needs an account first.'], ['email' => 'parent']);
 
-        $student->guardians()->syncWithoutDetaching([$data['user_id'] => ['relationship' => $data['relationship']]]);
+        $parent = User::where('email', $data['email'])->firstOrFail();
+        $student->guardians()->syncWithoutDetaching([$parent->id => ['relationship' => $data['relationship']]]);
 
-        return back()->with('status', 'Parent linked. They can now see this pupil in the app.');
+        return back()->with('status', "{$parent->name} linked. They can now see this pupil in the app.");
     }
 
     public function removeGuardian(Student $student, User $user)

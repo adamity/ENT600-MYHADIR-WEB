@@ -142,9 +142,12 @@
                     <ul class="divide-y divide-base-content/10 border-b border-base-content/10">
                         @foreach ($student->guardians as $guardian)
                             <li class="flex items-center justify-between gap-3 px-4 py-3 text-sm">
-                                <div class="min-w-0">
-                                    <p class="font-medium">{{ $guardian->name }}</p>
-                                    <p class="truncate text-base-content/60">{{ ucfirst($guardian->pivot->relationship) }}, {{ $guardian->email }}</p>
+                                <div class="flex min-w-0 items-center gap-3">
+                                    <x-avatar :name="$guardian->name" class="size-8" />
+                                    <div class="min-w-0">
+                                        <p class="font-medium">{{ $guardian->name }}</p>
+                                        <p class="truncate text-base-content/60">{{ ucfirst($guardian->pivot->relationship) }}, {{ $guardian->email }}</p>
+                                    </div>
                                 </div>
                                 <form method="POST" action="{{ route('students.guardians.destroy', [$student, $guardian]) }}" onsubmit="return confirm('Unlink this parent?')">
                                     @csrf
@@ -158,13 +161,14 @@
 
                 <form method="POST" action="{{ route('students.guardians.store', $student) }}" class="px-4 pt-2 pb-4">
                     @csrf
-                    <x-field label="Parent">
-                        <select name="user_id" required class="select w-full">
-                            <option value="">Pick a parent</option>
+                    {{-- The browser filters this list as you type. Options hold the email because names can repeat. --}}
+                    <x-field label="Parent" name="email">
+                        <input type="text" name="email" list="parent-list" value="{{ old('email') }}" required autocomplete="off" placeholder="Type a name or email" class="input w-full">
+                        <datalist id="parent-list">
                             @foreach ($parents as $parent)
-                                <option value="{{ $parent->id }}">{{ $parent->name }} ({{ $parent->email }})</option>
+                                <option value="{{ $parent->email }}">{{ $parent->name }}</option>
                             @endforeach
-                        </select>
+                        </datalist>
                     </x-field>
                     <div class="flex items-end gap-2">
                         <x-field label="Relationship" class="flex-1">
